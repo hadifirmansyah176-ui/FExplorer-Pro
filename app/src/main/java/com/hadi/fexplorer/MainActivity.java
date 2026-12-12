@@ -116,10 +116,7 @@ public class MainActivity extends BaseActivity {
         showMenu("Options", new String[]{"Refresh", "About", "Exit"}, (d, w) -> {
             if (w == 0) load();
             else if (w == 1) {
-                new AlertDialog.Builder(this)
-                        .setTitle("FExplorer Pro")
-                        .setMessage("File manager untuk Android 5.0+\nTerinspirasi dari FExplorer Symbian.")
-                        .setPositiveButton("OK", null).show();
+                showAbout();
             } else finish();
         });
     }

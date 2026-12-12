@@ -52,7 +52,7 @@ public class InfoListActivity extends BaseActivity {
                 rows.add(new Row(R.drawable.ic_app, p.processName, "PID " + p.pid, p));
             }
         }
-        tSub.setText(rows.size() + " processes (Android 5.1+ hanya menampilkan sebagian)");
+        tSub.setText("[ processes ]  " + rows.size() + " (Android 5.1+ hanya sebagian)");
     }
 
     private void loadApps() {
@@ -73,7 +73,7 @@ public class InfoListActivity extends BaseActivity {
             }
         });
         rows.addAll(tmp);
-        tSub.setText(rows.size() + " installed apps");
+        tSub.setText("[ tasks ]  " + rows.size() + " aplikasi terpasang");
     }
 
     @Override
@@ -117,6 +117,9 @@ public class InfoListActivity extends BaseActivity {
 
     @Override
     protected void onOptions() {
-        showMenu("Options", new String[]{"Refresh"}, (d, w) -> load());
+        showMenu("Options", new String[]{"Refresh", "About"}, (d, w) -> {
+            if (w == 0) load();
+            else showAbout();
+        });
     }
 }

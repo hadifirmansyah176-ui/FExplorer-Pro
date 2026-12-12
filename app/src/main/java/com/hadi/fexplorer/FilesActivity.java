@@ -26,7 +26,7 @@ public class FilesActivity extends BaseActivity {
 
     private File root, cur;
     private int sortMode = 0; // 0 nama, 1 ukuran, 2 tanggal
-    private boolean showHidden = false;
+    private boolean showHidden = true;
 
     private static File clip;
     private static boolean clipCut;
@@ -49,7 +49,16 @@ public class FilesActivity extends BaseActivity {
             rows.add(new Row(R.drawable.ic_up, "..", "", "UP"));
         }
         File[] fs = cur.listFiles();
-        if (fs == null) fs = new File[0];
+        if (fs == null) {
+            fs = new File[0];
+            String p = cur.getAbsolutePath();
+            if (android.os.Build.VERSION.SDK_INT >= 30
+                    && (p.contains("/Android/data") || p.contains("/Android/obb"))) {
+                toast("Folder ini dikunci oleh sistem Android 11+");
+            } else {
+                toast("Folder tidak bisa dibaca");
+            }
+        }
         ArrayList<File> all = new ArrayList<>();
         for (File f : fs) {
             if (!showHidden && f.getName().startsWith(".")) continue;
@@ -121,7 +130,7 @@ public class FilesActivity extends BaseActivity {
 
     @Override
     protected void onOptions() {
-        String[] items = {"New folder", "Paste", "Sort by...", showHidden ? "Hide hidden files" : "Show hidden files", "Refresh"};
+        String[] items = {"New folder", "Paste", "Sort by...", showHidden ? "Hide hidden files" : "Show hidden files", "Refresh", "About"};
         showMenu("Options", items, (d, w) -> {
             switch (w) {
                 case 0: newFolder(); break;
@@ -134,6 +143,7 @@ public class FilesActivity extends BaseActivity {
                     break;
                 case 3: showHidden = !showHidden; load(); break;
                 case 4: load(); break;
+                case 5: showAbout(); break;
             }
         });
     }

@@ -80,6 +80,17 @@ public abstract class BaseActivity extends Activity {
         new AlertDialog.Builder(this).setTitle(title).setItems(items, l).show();
     }
 
+    protected void showAbout() {
+        new AlertDialog.Builder(this)
+                .setTitle("FExplorer Pro")
+                .setMessage("File manager untuk Android 5.0+\nTerinspirasi dari FExplorer Symbian.\n\n"
+                        + "Aplikasi ini hanya untuk hiburan Pribadi tidak dijual belikan.\n"
+                        + "Versi saat ini : V.1.0.\n"
+                        + "By.Anonim 12/2026.\n"
+                        + "Abang R.")
+                .setPositiveButton("OK", null).show();
+    }
+
     protected void toast(String s) {
         Toast.makeText(this, s, Toast.LENGTH_SHORT).show();
     }
