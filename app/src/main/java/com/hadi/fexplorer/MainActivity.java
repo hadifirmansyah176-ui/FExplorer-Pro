@@ -1,0 +1,126 @@
+package com.hadi.fexplorer;
+
+import android.Manifest;
+import android.app.AlertDialog;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.Environment;
+import android.provider.Settings;
+
+import java.io.File;
+
+public class MainActivity extends BaseActivity {
+
+    private boolean askedPermission = false;
+
+    @Override
+    protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        tSub.setText("Tap a drive to open");
+        bLeft.setText("Options");
+        bRight.setText("Exit");
+        ensurePermission();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        load();
+    }
+
+    private void ensurePermission() {
+        if (Build.VERSION.SDK_INT >= 30) {
+            if (!Environment.isExternalStorageManager() && !askedPermission) {
+                askedPermission = true;
+                new AlertDialog.Builder(this)
+                        .setTitle("Izin akses file")
+                        .setMessage("FExplorer perlu izin \"Akses semua file\" agar bisa menjelajah seluruh penyimpanan.")
+                        .setPositiveButton("Buka pengaturan", (d, w) -> {
+                            try {
+                                startActivity(new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
+                                        Uri.parse("package:" + getPackageName())));
+                            } catch (Exception e) {
+                                startActivity(new Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION));
+                            }
+                        })
+                        .setNegativeButton("Nanti", null)
+                        .show();
+            }
+        } else if (Build.VERSION.SDK_INT >= 23
+                && checkSelfPermission(Manifest.permission.READ_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{
+                    Manifest.permission.READ_EXTERNAL_STORAGE,
+                    Manifest.permission.WRITE_EXTERNAL_STORAGE}, 1);
+        }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int code, String[] perms, int[] res) {
+        super.onRequestPermissionsResult(code, perms, res);
+        load();
+    }
+
+    private void load() {
+        rows.clear();
+        char letter = 'C';
+
+        File internal = Environment.getExternalStorageDirectory();
+        rows.add(new Row(R.drawable.ic_drive, letter + ": " + Util.storage(internal), "<flash>", internal));
+        letter++;
+
+        // Kartu SD / penyimpanan eksternal lain
+        File[] dirs = getExternalFilesDirs(null);
+        if (dirs != null) {
+            for (int i = 1; i < dirs.length; i++) {
+                if (dirs[i] == null) continue;
+                String p = dirs[i].getAbsolutePath();
+                int idx = p.indexOf("/Android/data");
+                if (idx > 0) {
+                    File root = new File(p.substring(0, idx));
+                    if (root.exists()) {
+                        rows.add(new Row(R.drawable.ic_drive, letter + ": " + Util.storage(root), "<disk>", root));
+                        letter++;
+                    }
+                }
+            }
+        }
+
+        File sys = new File("/system");
+        rows.add(new Row(R.drawable.ic_drive, "Z: " + Util.storage(sys), "<rom>", sys));
+        rows.add(new Row(R.drawable.ic_drive, "[ processes ]", "", "proc"));
+        rows.add(new Row(R.drawable.ic_drive, "[ tasks ]", "", "apps"));
+
+        if (selected >= rows.size()) selected = 0;
+        refreshList();
+    }
+
+    @Override
+    protected void onRowClick(int pos) {
+        Object t = rows.get(pos).tag;
+        if (t instanceof File) {
+            Intent i = new Intent(this, FilesActivity.class);
+            i.putExtra("root", ((File) t).getAbsolutePath());
+            startActivity(i);
+        } else if (t instanceof String) {
+            Intent i = new Intent(this, InfoListActivity.class);
+            i.putExtra("mode", (String) t);
+            startActivity(i);
+        }
+    }
+
+    @Override
+    protected void onOptions() {
+        showMenu("Options", new String[]{"Refresh", "About", "Exit"}, (d, w) -> {
+            if (w == 0) load();
+            else if (w == 1) {
+                new AlertDialog.Builder(this)
+                        .setTitle("FExplorer Pro")
+                        .setMessage("File manager untuk Android 5.0+\nTerinspirasi dari FExplorer Symbian.")
+                        .setPositiveButton("OK", null).show();
+            } else finish();
+        });
+    }
+}
