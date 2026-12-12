@@ -14,7 +14,15 @@ jobs:
       - uses: gradle/actions/setup-gradle@v3
         with:
           gradle-version: 8.2
-      - run: gradle assembleDebug --no-daemon
+      - name: Build (ulangi otomatis jika unduhan kena batas 429)
+        run: |
+          for i in 1 2 3 4; do
+            echo "=== Percobaan $i ==="
+            if gradle assembleDebug --no-daemon; then exit 0; fi
+            echo "Gagal, menunggu 90 detik lalu mengulang..."
+            sleep 90
+          done
+          exit 1
       - uses: actions/upload-artifact@v4
         with:
           name: FExplorer-debug-apk
