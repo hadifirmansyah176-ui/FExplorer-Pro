@@ -2,7 +2,12 @@ package com.hadi.fexplorer;
 
 import android.app.AlertDialog;
 import android.content.Intent;
+import android.content.SharedPreferences;
+import android.content.UriPermission;
 import android.net.Uri;
+import android.os.Build;
+import android.os.Environment;
+import android.provider.DocumentsContract;
 import android.os.Bundle;
 import android.webkit.MimeTypeMap;
 import android.widget.EditText;
@@ -28,8 +33,11 @@ public class FilesActivity extends BaseActivity {
     private int sortMode = 0; // 0 nama, 1 ukuran, 2 tanggal
     private boolean showHidden = true;
 
-    private static File clip;
-    private static boolean clipCut;
+    static File clip;
+    static boolean clipCut;
+
+    private static final int REQ_SAF = 7001;
+    private String pendingKind = "data";
 
     @Override
     protected void onCreate(Bundle b) {
@@ -99,10 +107,8 @@ public class FilesActivity extends BaseActivity {
             load();
         } else if (t instanceof File) {
             File f = (File) t;
-            if (f.isDirectory()) {
-                cur = f;
-                load();
-            } else openFile(f);
+            if (f.isDirectory()) enterDir(f);
+            else openFile(f);
         }
     }
 
@@ -114,10 +120,8 @@ public class FilesActivity extends BaseActivity {
         showMenu(f.getName(), new String[]{"Open", "Rename", "Delete", "Copy", "Cut", "Properties"}, (d, w) -> {
             switch (w) {
                 case 0:
-                    if (f.isDirectory()) {
-                        cur = f;
-                        load();
-                    } else openFile(f);
+                    if (f.isDirectory()) enterDir(f);
+                    else openFile(f);
                     break;
                 case 1: rename(f); break;
                 case 2: confirmDelete(f); break;
@@ -146,6 +150,107 @@ public class FilesActivity extends BaseActivity {
                 case 5: showAbout(); break;
             }
         });
+    }
+
+    // ---------- folder yang dikunci Android 11+ ----------
+
+    private void enterDir(File f) {
+        if (isLockedDir(f)) {
+            openSaf(f);
+            return;
+        }
+        cur = f;
+        load();
+    }
+
+    /** Android/data dan Android/obb di penyimpanan utama pada Android 11+. */
+    private boolean isLockedDir(File f) {
+        if (Build.VERSION.SDK_INT < 30) return false;
+        File p = f.getParentFile();
+        if (p == null || !p.getName().equals("Android")) return false;
+        File gp = p.getParentFile();
+        String n = f.getName();
+        return gp != null && gp.equals(Environment.getExternalStorageDirectory())
+                && (n.equals("data") || n.equals("obb"));
+    }
+
+    private boolean hasTreePermission(Uri u) {
+        for (UriPermission up : getContentResolver().getPersistedUriPermissions()) {
+            if (up.getUri().equals(u) && up.isReadPermission() && up.isWritePermission()) return true;
+        }
+        return false;
+    }
+
+    private void startSaf(Uri u, String kind) {
+        Intent i = new Intent(this, SafActivity.class);
+        i.putExtra("tree", u.toString());
+        i.putExtra("title", "Android/" + kind);
+        startActivity(i);
+    }
+
+    private void openSaf(File f) {
+        final String kind = f.getName();
+        SharedPreferences sp = getSharedPreferences("saf", MODE_PRIVATE);
+        String saved = sp.getString("tree_" + kind, null);
+        if (saved != null) {
+            Uri u = Uri.parse(saved);
+            if (hasTreePermission(u)) {
+                startSaf(u, kind);
+                return;
+            }
+        }
+        pendingKind = kind;
+        String msg = Build.VERSION.SDK_INT >= 33
+                ? "Android 13 ke atas memblokir akses ke folder ini untuk semua aplikasi, jadi pemilih folder kemungkinan menolak. Anda tetap bisa mencoba."
+                : "Android 11+ mengunci folder Android/" + kind + ". Tekan \"Beri akses\", lalu di layar berikutnya tekan \"Gunakan folder ini\" dan \"Izinkan\". Setelah itu isi folder bisa dibuka, diedit, dan dihapus.";
+        new AlertDialog.Builder(this).setTitle("Beri akses folder")
+                .setMessage(msg)
+                .setPositiveButton("Beri akses", (d, w) -> {
+                    Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
+                    i.putExtra(DocumentsContract.EXTRA_INITIAL_URI,
+                            DocumentsContract.buildDocumentUri("com.android.externalstorage.documents",
+                                    "primary:Android/" + kind));
+                    i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION
+                            | Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                            | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION
+                            | Intent.FLAG_GRANT_PREFIX_URI_PERMISSION);
+                    try {
+                        startActivityForResult(i, REQ_SAF);
+                    } catch (Exception e) {
+                        toast("Pemilih folder tidak tersedia");
+                    }
+                })
+                .setNegativeButton("Batal", null).show();
+    }
+
+    @Override
+    protected void onActivityResult(int req, int res, Intent data) {
+        super.onActivityResult(req, res, data);
+        if (req != REQ_SAF) return;
+        if (res != RESULT_OK || data == null || data.getData() == null) {
+            toast("Akses tidak diberikan. Di Android 13+ sistem memang menolak folder ini.");
+            return;
+        }
+        Uri u = data.getData();
+        String id;
+        try {
+            id = DocumentsContract.getTreeDocumentId(u);
+        } catch (Exception e) {
+            id = "";
+        }
+        if (!("primary:Android/" + pendingKind).equals(id)) {
+            toast("Pilih folder Android/" + pendingKind + " yang benar");
+            return;
+        }
+        try {
+            getContentResolver().takePersistableUriPermission(u,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+        } catch (Exception e) {
+            toast("Gagal menyimpan izin akses");
+            return;
+        }
+        getSharedPreferences("saf", MODE_PRIVATE).edit().putString("tree_" + pendingKind, u.toString()).apply();
+        startSaf(u, pendingKind);
     }
 
     // ---------- aksi file ----------
