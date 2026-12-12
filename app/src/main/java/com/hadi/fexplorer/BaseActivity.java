@@ -21,6 +21,7 @@ public abstract class BaseActivity extends Activity {
 
     protected ListView list;
     protected TextView tTitle, tSub, bLeft, bRight;
+    protected HeaderView header;
     protected final ArrayList<Row> rows = new ArrayList<>();
     protected RowAdapter adapter;
     protected int selected = 0;
@@ -30,6 +31,7 @@ public abstract class BaseActivity extends Activity {
         super.onCreate(b);
         setContentView(R.layout.screen);
         list = (ListView) findViewById(R.id.list);
+        header = (HeaderView) findViewById(R.id.header);
         tTitle = (TextView) findViewById(R.id.tTitle);
         tSub = (TextView) findViewById(R.id.tSub);
         bLeft = (TextView) findViewById(R.id.bLeft);

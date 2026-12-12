@@ -5,13 +5,10 @@
     android:background="@drawable/bg_green"
     android:orientation="vertical">
 
-    <ImageView
+    <com.hadi.fexplorer.HeaderView
+        android:id="@+id/header"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:adjustViewBounds="true"
-        android:contentDescription="FExplorer Pro"
-        android:scaleType="fitXY"
-        android:src="@drawable/header_fexplorer" />
+        android:layout_height="wrap_content" />
 
     <TextView
         android:id="@+id/tTitle"

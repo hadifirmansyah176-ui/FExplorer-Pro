@@ -15,6 +15,7 @@ import java.io.File;
 public class MainActivity extends BaseActivity {
 
     private boolean askedPermission = false;
+    private boolean askedPhone = false;
 
     @Override
     protected void onCreate(Bundle b) {
@@ -29,6 +30,17 @@ public class MainActivity extends BaseActivity {
     protected void onResume() {
         super.onResume();
         load();
+        askPhonePermissionIfNeeded();
+    }
+
+    /** Izin baca status telepon hanya diminta jika sistem menolak pembacaan sinyal tanpa izin. */
+    private void askPhonePermissionIfNeeded() {
+        if (askedPhone || !header.needsPhonePermission || Build.VERSION.SDK_INT < 23) return;
+        boolean storageReady = Build.VERSION.SDK_INT >= 30
+                || checkSelfPermission(Manifest.permission.READ_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED;
+        if (!storageReady) return;
+        askedPhone = true;
+        requestPermissions(new String[]{Manifest.permission.READ_PHONE_STATE}, 2);
     }
 
     private void ensurePermission() {
@@ -61,6 +73,8 @@ public class MainActivity extends BaseActivity {
     public void onRequestPermissionsResult(int code, String[] perms, int[] res) {
         super.onRequestPermissionsResult(code, perms, res);
         load();
+        header.startPhone();
+        askPhonePermissionIfNeeded();
     }
 
     private void load() {
