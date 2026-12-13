@@ -1,2 +1,2 @@
 # FExplorer-Pro
-fpenjelajah file explorer pro
+Penjelajah File Explorer Pro
