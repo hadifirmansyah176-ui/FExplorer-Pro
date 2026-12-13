@@ -188,7 +188,32 @@ public class FilesActivity extends BaseActivity {
         startActivity(i);
     }
 
+    /** Android 13+: pemilih folder ditolak sistem, satu-satunya jalan adalah akses root. */
+    private void openRoot(final File f) {
+        toast("Memeriksa akses root...");
+        new Thread(() -> {
+            final boolean ok = Priv.isRoot();
+            runOnUiThread(() -> {
+                if (ok) {
+                    Intent i = new Intent(this, RootActivity.class);
+                    i.putExtra("path", f.getAbsolutePath());
+                    startActivity(i);
+                } else {
+                    new AlertDialog.Builder(this).setTitle("Folder terkunci Android")
+                            .setMessage("Android 13 ke atas mengunci Android/" + f.getName()
+                                    + " untuk semua aplikasi tanpa pengecualian. Folder ini hanya bisa dibuka jika HP di-root "
+                                    + "(aplikasi akan meminta izin Superuser). Akses root tidak terdeteksi di HP ini.")
+                            .setPositiveButton("OK", null).show();
+                }
+            });
+        }).start();
+    }
+
     private void openSaf(File f) {
+        if (Build.VERSION.SDK_INT >= 33) {
+            openRoot(f);
+            return;
+        }
         final String kind = f.getName();
         SharedPreferences sp = getSharedPreferences("saf", MODE_PRIVATE);
         String saved = sp.getString("tree_" + kind, null);
