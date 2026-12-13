@@ -24,4 +24,7 @@ android {
 
 dependencies {
     implementation 'androidx.core:core:1.12.0'
+    // Shizuku: akses folder terkunci Android 13+ tanpa root (dipakai lewat refleksi)
+    implementation 'dev.rikka.shizuku:api:13.1.5'
+    implementation 'dev.rikka.shizuku:provider:13.1.5'
 }

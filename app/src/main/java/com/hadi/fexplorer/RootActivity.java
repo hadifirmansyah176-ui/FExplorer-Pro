@@ -35,6 +35,8 @@ public class RootActivity extends BaseActivity {
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         root = getIntent().getStringExtra("path");
+        String m = getIntent().getStringExtra("mode");
+        Priv.mode = m == null ? "root" : m;
         cur = root;
         bLeft.setText("Options");
         bRight.setText("Back");
@@ -45,14 +47,15 @@ public class RootActivity extends BaseActivity {
 
     private void load() {
         rows.clear();
-        tSub.setText("[ROOT] " + cur);
+        tSub.setText("[" + Priv.mode.toUpperCase(Locale.US) + "] " + cur);
         refreshList();
         final String dir = cur;
         new Thread(() -> {
             final ArrayList<Item> items = new ArrayList<>();
             boolean ok = true;
             try {
-                String cmd = "stat -c '%F|%s|%Y|%n' " + Priv.q(dir) + "/* " + Priv.q(dir) + "/.[!.]* 2>/dev/null";
+                String base = dir.equals("/") ? "" : dir;
+                String cmd = "stat -c '%F|%s|%Y|%n' " + Priv.q(base + "/") + "* " + Priv.q(base + "/") + ".[!.]* 2>/dev/null";
                 Priv.Result r = Priv.run(cmd);
                 for (String line : r.out.split("\n")) {
                     String[] p = line.split("\\|", 4);
@@ -88,7 +91,7 @@ public class RootActivity extends BaseActivity {
                     if (it.dir) rows.add(new Row(R.drawable.ic_folder, it.name, "<dir>", it));
                     else rows.add(new Row(R.drawable.ic_file, it.name, Util.size(it.size), it));
                 }
-                if (!res) toast("Gagal membaca folder (akses root ditolak?)");
+                if (!res) toast("Gagal membaca folder (akses " + Priv.mode + " ditolak?)");
                 selected = 0;
                 refreshList();
                 list.setSelection(0);

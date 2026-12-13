@@ -188,25 +188,55 @@ public class FilesActivity extends BaseActivity {
         startActivity(i);
     }
 
-    /** Android 13+: pemilih folder ditolak sistem, satu-satunya jalan adalah akses root. */
+    /** Android 13+: pemilih folder ditolak sistem; gunakan Shizuku atau root. */
     private void openRoot(final File f) {
+        int st = Priv.shizukuState();
+        if (st == 2) {
+            startPriv(f, "shizuku");
+            return;
+        }
+        if (st == 1) {
+            Priv.shizukuRequestPermission(7002);
+            toast("Tekan Izinkan pada dialog Shizuku, lalu ketuk folder ini lagi");
+            return;
+        }
         toast("Memeriksa akses root...");
         new Thread(() -> {
+            Priv.mode = "root";
             final boolean ok = Priv.isRoot();
             runOnUiThread(() -> {
-                if (ok) {
-                    Intent i = new Intent(this, RootActivity.class);
-                    i.putExtra("path", f.getAbsolutePath());
-                    startActivity(i);
-                } else {
-                    new AlertDialog.Builder(this).setTitle("Folder terkunci Android")
-                            .setMessage("Android 13 ke atas mengunci Android/" + f.getName()
-                                    + " untuk semua aplikasi tanpa pengecualian. Folder ini hanya bisa dibuka jika HP di-root "
-                                    + "(aplikasi akan meminta izin Superuser). Akses root tidak terdeteksi di HP ini.")
-                            .setPositiveButton("OK", null).show();
-                }
+                if (ok) startPriv(f, "root");
+                else showShizukuHelp(f);
             });
         }).start();
+    }
+
+    private void startPriv(File f, String mode) {
+        Intent i = new Intent(this, RootActivity.class);
+        i.putExtra("path", f.getAbsolutePath());
+        i.putExtra("mode", mode);
+        startActivity(i);
+    }
+
+    private void showShizukuHelp(File f) {
+        final Intent launch = getPackageManager().getLaunchIntentForPackage("moe.shizuku.privileged.api");
+        String msg = "Android 13 ke atas mengunci Android/" + f.getName() + " untuk semua aplikasi biasa.\n\n"
+                + "Tanpa root, gunakan Shizuku:\n"
+                + "1. Pasang dan buka aplikasi Shizuku.\n"
+                + "2. Pilih \"Start via Wireless debugging\" dan ikuti langkahnya (butuh Wi-Fi).\n"
+                + "3. Kembali ke sini, ketuk folder ini lagi, lalu tekan Izinkan.\n\n"
+                + "Shizuku perlu dihidupkan lagi setiap HP dinyalakan ulang.";
+        new AlertDialog.Builder(this).setTitle("Folder terkunci Android")
+                .setMessage(msg)
+                .setPositiveButton(launch != null ? "Buka Shizuku" : "Unduh Shizuku", (d, w) -> {
+                    try {
+                        if (launch != null) startActivity(launch);
+                        else startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://shizuku.rikka.app/download/")));
+                    } catch (Exception e) {
+                        toast("Tidak bisa membuka Shizuku");
+                    }
+                })
+                .setNegativeButton("Tutup", null).show();
     }
 
     private void openSaf(File f) {

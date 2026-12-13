@@ -106,6 +106,7 @@ public class MainActivity extends BaseActivity {
         rows.add(new Row(R.drawable.ic_drive, "Z: " + Util.storage(sys), "<rom>", sys));
         rows.add(new Row(R.drawable.ic_drive, "[ processes ]", "", "proc"));
         rows.add(new Row(R.drawable.ic_drive, "[ tasks ]", "", "apps"));
+        rows.add(new Row(R.drawable.ic_drive, "Root: " + Util.storage(new File("/")), "<root>", "rootfs"));
 
         if (selected >= rows.size()) selected = 0;
         refreshList();
@@ -118,11 +119,49 @@ public class MainActivity extends BaseActivity {
             Intent i = new Intent(this, FilesActivity.class);
             i.putExtra("root", ((File) t).getAbsolutePath());
             startActivity(i);
+        } else if ("rootfs".equals(t)) {
+            openRootDrive();
         } else if (t instanceof String) {
             Intent i = new Intent(this, InfoListActivity.class);
             i.putExtra("mode", (String) t);
             startActivity(i);
         }
+    }
+
+    /** Drive Root ("/"): akses penuh jika ada Shizuku/root, jika tidak hanya folder yang boleh dibaca. */
+    private void openRootDrive() {
+        int st = Priv.shizukuState();
+        if (st == 2) {
+            startRootBrowser("shizuku");
+            return;
+        }
+        if (st == 1) {
+            Priv.shizukuRequestPermission(7002);
+            toast("Tekan Izinkan pada dialog Shizuku, lalu ketuk Root lagi");
+            return;
+        }
+        toast("Memeriksa akses root...");
+        new Thread(() -> {
+            Priv.mode = "root";
+            final boolean ok = Priv.isRoot();
+            runOnUiThread(() -> {
+                if (ok) {
+                    startRootBrowser("root");
+                } else {
+                    toast("Tanpa root/Shizuku, hanya folder yang boleh dibaca sistem yang tampil");
+                    Intent i = new Intent(this, FilesActivity.class);
+                    i.putExtra("root", "/");
+                    startActivity(i);
+                }
+            });
+        }).start();
+    }
+
+    private void startRootBrowser(String mode) {
+        Intent i = new Intent(this, RootActivity.class);
+        i.putExtra("path", "/");
+        i.putExtra("mode", mode);
+        startActivity(i);
     }
 
     @Override
