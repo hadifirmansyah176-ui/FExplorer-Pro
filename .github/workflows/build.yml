@@ -9,6 +9,43 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+      - name: Bersihkan sisa file proyek lain (hanya di server build, repo tidak diubah)
+        run: |
+          cat > allow.txt <<'LIST'
+          app/src/main/java/com/hadi/fexplorer/BaseActivity.java
+          app/src/main/java/com/hadi/fexplorer/FilesActivity.java
+          app/src/main/java/com/hadi/fexplorer/HeaderView.java
+          app/src/main/java/com/hadi/fexplorer/InfoListActivity.java
+          app/src/main/java/com/hadi/fexplorer/MainActivity.java
+          app/src/main/java/com/hadi/fexplorer/Priv.java
+          app/src/main/java/com/hadi/fexplorer/RootActivity.java
+          app/src/main/java/com/hadi/fexplorer/Row.java
+          app/src/main/java/com/hadi/fexplorer/SafActivity.java
+          app/src/main/java/com/hadi/fexplorer/Util.java
+          app/src/main/res/drawable-nodpi/header_fexplorer.jpg
+          app/src/main/res/drawable/bg_green.xml
+          app/src/main/res/drawable/bg_softkeys.xml
+          app/src/main/res/drawable/ic_app.xml
+          app/src/main/res/drawable/ic_drive.xml
+          app/src/main/res/drawable/ic_file.xml
+          app/src/main/res/drawable/ic_folder.xml
+          app/src/main/res/drawable/ic_launcher.xml
+          app/src/main/res/drawable/ic_up.xml
+          app/src/main/res/drawable/row_sel.xml
+          app/src/main/res/layout/item_row.xml
+          app/src/main/res/layout/screen.xml
+          app/src/main/res/values-v24/bools.xml
+          app/src/main/res/values/bools.xml
+          app/src/main/res/values/strings.xml
+          app/src/main/res/values/styles.xml
+          app/src/main/res/xml/file_paths.xml
+          LIST
+          find app/src/main/res app/src/main/java -type f | while read -r f; do
+            if ! grep -qxF "$f" allow.txt; then
+              echo "Menghapus file sisa: $f"
+              rm -f "$f"
+            fi
+          done
       - name: Terima lisensi Android SDK (SDK sudah terpasang di runner)
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
       - uses: gradle/actions/setup-gradle@v3
@@ -24,7 +61,10 @@ jobs:
             cat build.log
             if [ $code -eq 0 ]; then exit 0; fi
             if ! grep -qE "429|Could not (GET|HEAD|resolve)|timed out|Connection reset|Read timed out" build.log; then
-              echo "Error bukan masalah jaringan, tidak diulang. Perbaiki error di atas."
+              echo ""
+              echo "================ RINGKASAN ERROR (salin bagian ini) ================"
+              grep -nE "error:|ERROR:|^e: |What went wrong|Execution failed|> .*(not found|cannot find|Could not)|\.java:[0-9]+" -A4 build.log | head -80
+              echo "===================================================================="
               exit 1
             fi
             echo "Masalah unduhan, menunggu 90 detik lalu mengulang..."
