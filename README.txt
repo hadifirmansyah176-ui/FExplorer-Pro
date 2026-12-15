@@ -1,5 +1,5 @@
-AppHideR V.1.0 - Android 5.0+ (minSdk 21)
-BUILD: open this folder in Android Studio (Hedgehog or newer) -> Sync -> Build > Build APK(s).
-Hide  : needs root (Magisk). Uses "pm hide" (fallback "pm disable-user").
-Lock  : Settings > set PIN/Password/Pattern, then enable Accessibility service "AppHideR".
-Notif : enable Notification access for AppHideR.
+FExplorer Pro (Android 5.0+)
+Cara build:
+1. Android Studio: File > Open > pilih folder FExplorer, tunggu Sync, lalu Build > Build APK(s).
+2. Atau upload folder ini ke GitHub; workflow .github/workflows/build.yml akan menghasilkan app-debug.apk di tab Actions > Artifacts.
+Persyaratan: JDK 17.

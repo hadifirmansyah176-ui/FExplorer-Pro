@@ -1,17 +1,30 @@
-plugins { id 'com.android.application' }
+plugins {
+    id 'com.android.application'
+}
+
 android {
-    namespace 'com.abangr.apphider'
+    namespace 'com.hadi.fexplorer'
     compileSdk 34
+
     defaultConfig {
-        applicationId "com.abangr.apphider"
+        applicationId "com.hadi.fexplorer"
         minSdk 21
-        targetSdk 33
+        targetSdk 34
         versionCode 1
         versionName "1.0"
     }
-    buildTypes { release { minifyEnabled false } }
+    buildTypes {
+        release { minifyEnabled false }
+    }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_1_8
         targetCompatibility JavaVersion.VERSION_1_8
     }
+}
+
+dependencies {
+    implementation 'androidx.core:core:1.12.0'
+    // Shizuku: akses folder terkunci Android 13+ tanpa root (dipakai lewat refleksi)
+    implementation 'dev.rikka.shizuku:api:13.1.5'
+    implementation 'dev.rikka.shizuku:provider:13.1.5'
 }

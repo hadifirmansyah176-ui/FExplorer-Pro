@@ -1,4 +1,3 @@
 <resources>
-    <string name="app_name">AppHideR</string>
-    <string name="acc_desc">Detects which app is opened so AppHideR can ask for your PIN, password or pattern on locked apps.</string>
+    <string name="app_name">FExplorer Pro</string>
 </resources>
