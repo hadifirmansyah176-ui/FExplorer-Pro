@@ -14,12 +14,20 @@ jobs:
       - uses: gradle/actions/setup-gradle@v3
         with:
           gradle-version: 8.2
-      - name: Build (ulangi otomatis jika unduhan kena batas 429)
+      - name: Build (ulangi hanya jika masalahnya unduhan/jaringan)
+        shell: bash {0}
         run: |
           for i in 1 2 3 4; do
             echo "=== Percobaan $i ==="
-            if gradle assembleDebug --no-daemon; then exit 0; fi
-            echo "Gagal, menunggu 90 detik lalu mengulang..."
+            gradle assembleDebug --no-daemon > build.log 2>&1
+            code=$?
+            cat build.log
+            if [ $code -eq 0 ]; then exit 0; fi
+            if ! grep -qE "429|Could not (GET|HEAD|resolve)|timed out|Connection reset|Read timed out" build.log; then
+              echo "Error bukan masalah jaringan, tidak diulang. Perbaiki error di atas."
+              exit 1
+            fi
+            echo "Masalah unduhan, menunggu 90 detik lalu mengulang..."
             sleep 90
           done
           exit 1
